@@ -31,6 +31,8 @@ jobs:
           registry-url: "https://registry.npmjs.org"
 
       - uses: mymindstorm/setup-emsdk@v14
+      - name: Install TypeScript (emcc --emit-tsd needs tsc)
+        run: npm install --global typescript@5
 
       - name: Build WASM module
         working-directory: devices/wasm
