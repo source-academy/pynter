@@ -3,6 +3,8 @@
 [![Coverage Status](https://coveralls.io/repos/github/source-academy/pynter/badge.svg?branch=master)](https://coveralls.io/github/source-academy/pynter?branch=master)
 [![npm](https://img.shields.io/npm/v/@sourceacademy/pynter-wasm.svg)](https://www.npmjs.com/package/@sourceacademy/pynter-wasm)
 
+Documentation: <https://docs.sourceacademy.org>.
+
 **Target: Python (SICPy) Chapter 3.** Pynter is a native VM that runs the bytecode py-slang's PVML
 compiler produces for Python §3.
 
