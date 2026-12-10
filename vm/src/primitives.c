@@ -300,14 +300,14 @@ static bool print_llist_is_pair(sinanbox_t v) {
   return h->type == sitype_array && ((siheap_array_t *) h)->count == 2;
 }
 
-/** The cell of `v` if it is a pair, else NULL. */
 static siheap_array_t *print_llist_cell(sinanbox_t v) {
   return print_llist_is_pair(v) ? (siheap_array_t *) SIHEAP_NANBOXTOPTR(v) : NULL;
 }
 
 /** Whether the tail chain of `v` ends in None, as that of a proper list does. A chain that comes
- * back to a cell it has passed never ends, so it is not proper (tortoise and hare). */
-static bool print_llist_is_proper(sinanbox_t v) {
+ * back to a cell it has passed never ends, so it is not proper (tortoise and hare); `distinct`
+ * then gets the number of different cells on it. */
+static bool print_llist_is_proper(sinanbox_t v, size_t *distinct) {
   sinanbox_t slow = v;
   sinanbox_t fast = v;
   for (;;) {
@@ -321,9 +321,24 @@ static bool print_llist_is_proper(sinanbox_t v) {
     slow = siarray_get(print_llist_cell(slow), 1);
     siheap_array_t *at_fast = print_llist_cell(fast);
     if (at_fast && at_fast == print_llist_cell(slow)) {
-      return false;
+      break;
     }
   }
+  // slow and fast met inside the cycle: the cells before it, plus the cycle's own.
+  size_t before = 0;
+  slow = v;
+  while (print_llist_cell(slow) != print_llist_cell(fast)) {
+    slow = siarray_get(print_llist_cell(slow), 1);
+    fast = siarray_get(print_llist_cell(fast), 1);
+    ++before;
+  }
+  size_t cycle = 1;
+  for (sinanbox_t c = siarray_get(print_llist_cell(fast), 1); print_llist_cell(c) != print_llist_cell(fast);
+       c = siarray_get(print_llist_cell(c), 1)) {
+    ++cycle;
+  }
+  *distinct = before + cycle;
+  return false;
 }
 
 /** Python repr of a string leaf for print_llist -- quoted and escaped, unlike
@@ -440,7 +455,8 @@ static void print_llist_element(sinanbox_t v, bool is_error, const print_llist_p
  */
 static void print_llist_helper(sinanbox_t n, bool is_error, const print_llist_path_t *path) {
   print_llist_path_t chain = { NULL, NULL, path };
-  if (print_llist_is_proper(n)) {
+  size_t distinct = SIZE_MAX;
+  if (print_llist_is_proper(n, &distinct)) {
     SIVMFN_PRINT("llist(", is_error);
     for (siheap_array_t *cell = print_llist_cell(n); cell; cell = print_llist_cell(siarray_get(cell, 1))) {
       if (!chain.start) {
@@ -455,6 +471,8 @@ static void print_llist_helper(sinanbox_t n, bool is_error, const print_llist_pa
     return;
   }
 
+  // Only the cells of the chain that was walked before are not looked up on the path: the chain
+  // ends, or `distinct` cells in it comes back to a cell of its own, which is then [...].
   size_t open = 0;
   for (sinanbox_t current = n;;) {
     siheap_array_t *cell = print_llist_cell(current);
@@ -462,7 +480,7 @@ static void print_llist_helper(sinanbox_t n, bool is_error, const print_llist_pa
       print_llist_leaf(current, is_error);
       break;
     }
-    if (print_llist_on_path(chain.start ? &chain : path, cell)) {
+    if (open == distinct || print_llist_on_path(path, cell)) {
       SIVMFN_PRINT("[...]", is_error);
       break;
     }
