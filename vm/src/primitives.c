@@ -1210,9 +1210,9 @@ static sinanbox_t sivmfn_prim_round(uint8_t argc, sinanbox_t *argv) {
  * `_llist_to_string`, which only ever calls it on a non-pair leaf, never a
  * list) -- see py-slang#308 for the tracking issue on the broader gap
  * (neither str()/repr() nor this function is exercised by any native-Pynter
- * test today). A string's str() is itself, unquoted; its repr() is quoted
- * and escapes `\` and `'`, matching print_llist_string above (same
- * rationale: py-slang's own llistLeafRepr/builtins.ts).
+ * test today). A string's str() is itself, unquoted; its repr() is Python's: quoted
+ * with `'` (or with `"` if the string has a `'` and no `"`), with `\`, the quote, `\n`,
+ * `\r` and `\t` escaped, and other control characters as `\xNN`.
  */
 /**
  * Wraps a freshly-built sitype_string into a valid, stack-visible string
@@ -1237,6 +1237,34 @@ static sinanbox_t make_string_value(siheap_string_t *str) {
   return SIHEAP_PTRTONANBOX(pair);
 }
 
+/** The number of bytes that repr() writes for the character `c` of a string quoted with `quote`. */
+static size_t repr_char_size(char c, char quote) {
+  if (c == quote || c == '\\' || c == '\n' || c == '\r' || c == '\t') {
+    return 2;
+  }
+  return ((unsigned char) c < 0x20 || c == 0x7f) ? 4 : 1;
+}
+
+/** Writes the repr() text of the character `c` at `to`, as many bytes as repr_char_size says. */
+static char *repr_char_write(char *to, char c, char quote) {
+  if (c == quote || c == '\\') {
+    *to++ = '\\';
+    *to++ = c;
+  } else if (c == '\n' || c == '\r' || c == '\t') {
+    *to++ = '\\';
+    *to++ = c == '\n' ? 'n' : c == '\r' ? 'r' : 't';
+  } else if ((unsigned char) c < 0x20 || c == 0x7f) {
+    static const char hex[] = "0123456789abcdef";
+    *to++ = '\\';
+    *to++ = 'x';
+    *to++ = hex[((unsigned char) c) >> 4];
+    *to++ = hex[((unsigned char) c) & 0xf];
+  } else {
+    *to++ = c;
+  }
+  return to;
+}
+
 static sinanbox_t str_or_repr(sinanbox_t v, bool is_repr) {
   // Sized to provably fit the worst case of the complex-number branch below:
   // "(" + real_buf (<=31) + "+" + imag_buf (<=31) + "j)" + NUL == 67.
@@ -1258,24 +1286,26 @@ static sinanbox_t str_or_repr(sinanbox_t v, bool is_repr) {
       strcpy(result->string, s);
       return make_string_value(result);
     }
-    // repr(): quoted, with `\` and `'` escaped -- two passes, matching
-    // sistrpair_flatten's own size-then-write pattern (heap.h's growable
-    // realloc isn't needed here, and this avoids ever holding a raw pointer
-    // into one heap object across another allocation).
+    // repr(): as Python's, for ASCII (UTF-8 bytes are copied as they are). Two passes, matching
+    // sistrpair_flatten's own size-then-write pattern (heap.h's growable realloc isn't needed here,
+    // and this avoids ever holding a raw pointer into one heap object across another allocation).
+    bool has_single = false, has_double = false;
+    for (const char *p = s; *p; ++p) {
+      has_single |= (*p == '\'');
+      has_double |= (*p == '"');
+    }
+    const char quote = (has_single && !has_double) ? '"' : '\'';
     size_t escaped_size = 2; // quotes
     for (const char *p = s; *p; ++p) {
-      escaped_size += (*p == '\\' || *p == '\'') ? 2 : 1;
+      escaped_size += repr_char_size(*p, quote);
     }
     siheap_string_t *result = sistring_new((address_t) (escaped_size + 1));
     char *to = result->string;
-    *to++ = '\'';
+    *to++ = quote;
     for (const char *p = s; *p; ++p) {
-      if (*p == '\\' || *p == '\'') {
-        *to++ = '\\';
-      }
-      *to++ = *p;
+      to = repr_char_write(to, *p, quote);
     }
-    *to++ = '\'';
+    *to++ = quote;
     *to = '\0';
     return make_string_value(result);
   } else if (NANBOX_ISPTR(v) && siheap_is_complex(SIHEAP_NANBOXTOPTR(v))) {
