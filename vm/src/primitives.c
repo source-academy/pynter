@@ -300,15 +300,30 @@ static bool print_llist_is_pair(sinanbox_t v) {
   return h->type == sitype_array && ((siheap_array_t *) h)->count == 2;
 }
 
-/** Mirrors builtins.ts's isProperLlist: iterative (not recursive), so a long
- * tail chain can't blow the stack just walking it, even though the actual
- * text-rendering below (print_llist_helper) is recursive like its TS
- * counterpart. */
+/** The cell of `v` if it is a pair, else NULL. */
+static siheap_array_t *print_llist_cell(sinanbox_t v) {
+  return print_llist_is_pair(v) ? (siheap_array_t *) SIHEAP_NANBOXTOPTR(v) : NULL;
+}
+
+/** Whether the tail chain of `v` ends in None, as that of a proper list does. A chain that comes
+ * back to a cell it has passed never ends, so it is not proper (tortoise and hare). */
 static bool print_llist_is_proper(sinanbox_t v) {
-  while (print_llist_is_pair(v)) {
-    v = siarray_get((siheap_array_t *) SIHEAP_NANBOXTOPTR(v), 1);
+  sinanbox_t slow = v;
+  sinanbox_t fast = v;
+  for (;;) {
+    for (int step = 0; step < 2; ++step) {
+      siheap_array_t *cell = print_llist_cell(fast);
+      if (!cell) {
+        return NANBOX_ISNULL(fast);
+      }
+      fast = siarray_get(cell, 1);
+    }
+    slow = siarray_get(print_llist_cell(slow), 1);
+    siheap_array_t *at_fast = print_llist_cell(fast);
+    if (at_fast && at_fast == print_llist_cell(slow)) {
+      return false;
+    }
   }
-  return NANBOX_ISNULL(v);
 }
 
 /** Python repr of a string leaf for print_llist -- quoted and escaped, unlike
@@ -382,50 +397,88 @@ static void print_llist_leaf(sinanbox_t v, bool is_error) {
   SIVMFN_PRINT("<function>", is_error);
 }
 
-/**
- * Box-and-pointer text for a linked list or pair, matching linked-list.ts's
- * `_print_llist` (CSE) and builtins.ts's `printLlistText` (PVML-in-browser)
- * exactly: a proper list (tail chain reaching None) renders as
- * `llist(a, b, c)`; anything else renders as `[head, tail]`, recursing the
- * same way at every level. Plain recursion, no memoization keyed by value/
- * object identity -- see printLlistText's own doc comment for why that
- * specifically matters (source-academy/js-slang#1124).
- *
- * `is_known_improper` avoids re-running print_llist_is_proper on every tail
- * suffix while unrolling an improper structure's bracket notation -- once a
- * tail position is known to continue an improper chain, the rest of that
- * chain can only ever be improper too. A head always gets a fresh check
- * (`is_known_improper: false`), since it's an independent substructure that
- * may itself be a proper list.
- */
-static void print_llist_helper(sinanbox_t n, bool is_error, bool is_known_improper) {
-  if (is_known_improper || !print_llist_is_proper(n)) {
-    if (!print_llist_is_pair(n)) {
-      print_llist_leaf(n, is_error);
-      return;
+/** The cells of one chain, `start` to `last`, that are being printed, and the chain that this one
+ * is inside of. A cell on this path is inside its own text. */
+typedef struct print_llist_path {
+  siheap_array_t *start;
+  siheap_array_t *last;
+  const struct print_llist_path *up;
+} print_llist_path_t;
+
+static bool print_llist_on_path(const print_llist_path_t *path, siheap_array_t *cell) {
+  for (; path; path = path->up) {
+    for (siheap_array_t *c = path->start;; c = print_llist_cell(siarray_get(c, 1))) {
+      if (c == cell) {
+        return true;
+      }
+      if (c == path->last) {
+        break;
+      }
     }
-    siheap_array_t *a = (siheap_array_t *) SIHEAP_NANBOXTOPTR(n);
-    SIVMFN_PRINT("[", is_error);
-    print_llist_helper(siarray_get(a, 0), is_error, false);
-    SIVMFN_PRINT(", ", is_error);
-    print_llist_helper(siarray_get(a, 1), is_error, true);
-    SIVMFN_PRINT("]", is_error);
+  }
+  return false;
+}
+
+static void print_llist_helper(sinanbox_t n, bool is_error, const print_llist_path_t *path);
+
+/** A head: a cell that is on the path is written [...], as CPython writes a list inside itself.
+ * A cell that is only shared is written in full. */
+static void print_llist_element(sinanbox_t v, bool is_error, const print_llist_path_t *path) {
+  siheap_array_t *cell = print_llist_cell(v);
+  if (cell && print_llist_on_path(path, cell)) {
+    SIVMFN_PRINT("[...]", is_error);
+    return;
+  }
+  print_llist_helper(v, is_error, path);
+}
+
+/**
+ * Box-and-pointer text for a linked list or pair, as py-slang's other engines write it: a proper
+ * list (tail chain reaching None) is `llist(a, b, c)`; any other pair is `[head, tail]`, nested
+ * the same way. Both are written with loops along the tail chain, so a long chain does not nest
+ * calls. A cell that is reached again from inside its own text is `[...]`.
+ */
+static void print_llist_helper(sinanbox_t n, bool is_error, const print_llist_path_t *path) {
+  print_llist_path_t chain = { NULL, NULL, path };
+  if (print_llist_is_proper(n)) {
+    SIVMFN_PRINT("llist(", is_error);
+    for (siheap_array_t *cell = print_llist_cell(n); cell; cell = print_llist_cell(siarray_get(cell, 1))) {
+      if (!chain.start) {
+        chain.start = cell;
+      } else {
+        SIVMFN_PRINT(", ", is_error);
+      }
+      chain.last = cell;
+      print_llist_element(siarray_get(cell, 0), is_error, &chain);
+    }
+    SIVMFN_PRINT(")", is_error);
     return;
   }
 
-  SIVMFN_PRINT("llist(", is_error);
-  sinanbox_t current = n;
-  bool first = true;
-  while (print_llist_is_pair(current)) {
-    siheap_array_t *a = (siheap_array_t *) SIHEAP_NANBOXTOPTR(current);
-    if (!first) {
-      SIVMFN_PRINT(", ", is_error);
+  size_t open = 0;
+  for (sinanbox_t current = n;;) {
+    siheap_array_t *cell = print_llist_cell(current);
+    if (!cell) {
+      print_llist_leaf(current, is_error);
+      break;
     }
-    print_llist_helper(siarray_get(a, 0), is_error, false);
-    first = false;
-    current = siarray_get(a, 1);
+    if (print_llist_on_path(chain.start ? &chain : path, cell)) {
+      SIVMFN_PRINT("[...]", is_error);
+      break;
+    }
+    if (!chain.start) {
+      chain.start = cell;
+    }
+    chain.last = cell;
+    SIVMFN_PRINT("[", is_error);
+    ++open;
+    print_llist_element(siarray_get(cell, 0), is_error, &chain);
+    SIVMFN_PRINT(", ", is_error);
+    current = siarray_get(cell, 1);
   }
-  SIVMFN_PRINT(")", is_error);
+  while (open--) {
+    SIVMFN_PRINT("]", is_error);
+  }
 }
 
 /** print_llist(v): prints v's box-and-pointer text as one line and returns
@@ -441,7 +494,7 @@ static void print_llist_helper(sinanbox_t n, bool is_error, bool is_known_improp
  * browser pathway's own return value. */
 static sinanbox_t sivmfn_prim_print_llist(uint8_t argc, sinanbox_t *argv) {
   CHECK_ARGC(1);
-  print_llist_helper(argv[0], false, false);
+  print_llist_element(argv[0], false, NULL);
   if (pynter_printer_flush) {
     pynter_printer_flush(false);
   }
