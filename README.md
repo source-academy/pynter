@@ -1,6 +1,6 @@
 # Pynter
 
-[![Coverage Status](https://coveralls.io/repos/github/source-academy/pynter/badge.svg?branch=master)](https://coveralls.io/github/source-academy/pynter?branch=master)
+[![Coverage Status](https://coveralls.io/repos/github/source-academy/pynter/badge.svg?branch=main)](https://coveralls.io/github/source-academy/pynter?branch=main)
 [![npm](https://img.shields.io/npm/v/@sourceacademy/pynter-wasm.svg)](https://www.npmjs.com/package/@sourceacademy/pynter-wasm)
 
 Documentation: <https://docs.sourceacademy.org>.
@@ -205,7 +205,7 @@ match the shipped binary exactly — see [`devices/wasm/npm/README.md`](devices/
 for a usage example.
 
 **Publishing/versioning**: released via [`.github/workflows/publish-wasm-npm.yml`](.github/workflows/publish-wasm-npm.yml),
-triggered by a GitHub Release being published (never on a push to `master`) — the npm version
+triggered by a GitHub Release being published (never on a push to `main`) — the npm version
 always matches the release tag. This is deliberate, not an oversight: a release is a reviewed,
 human-decided step, matching this repo's own versioning philosophy for the native `runner` binary,
 and py-slang's own pinned-commit (never floating) policy for consuming Pynter in the first place.
