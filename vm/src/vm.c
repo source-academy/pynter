@@ -86,6 +86,90 @@ static inline void sivm_push_complex_result(sifloat_t real, sifloat_t imag) {
   sistack_push(SIHEAP_PTRTONANBOX(result));
 }
 
+// A pair of arrays that is being compared, innermost first.
+typedef struct sivm_equal_frame {
+  const struct sivm_equal_frame *up;
+  const siheap_array_t *left;
+  const siheap_array_t *right;
+} sivm_equal_frame_t;
+
+static bool sivm_arrays_equal(siheap_array_t *la, siheap_array_t *ra, const sivm_equal_frame_t *up);
+
+// Elements compare by identity first (PyObject_RichCompareBool's own optimization), so a NaN
+// inside a list equals itself while a bare `x == x` on that NaN is False.
+static bool sivm_element_equal(sinanbox_t l, sinanbox_t r, const sivm_equal_frame_t *up) {
+  if (NANBOX_IDENTICAL(l, r)) {
+    return true;
+  }
+  if (NANBOX_ISPTR(l) && NANBOX_ISPTR(r)) {
+    siheap_header_t *hl = SIHEAP_NANBOXTOPTR(l);
+    siheap_header_t *hr = SIHEAP_NANBOXTOPTR(r);
+    if (hl->type == sitype_array && hr->type == sitype_array) {
+      return sivm_arrays_equal((siheap_array_t *) hl, (siheap_array_t *) hr, up);
+    }
+  }
+  return sivm_equal(l, r);
+}
+
+// Two arrays are equal when their elements are, element by element. The last element is
+// followed in a loop rather than by a call, so a long chain of pairs (or a deep nest of
+// one-element lists) does not use the C stack. A pair of arrays that is already being compared
+// is assumed equal: either an enclosing call (found through `up`) or an earlier cell of this
+// chain (found by Brent's cycle detection, which needs no memory), so lists that contain
+// themselves terminate.
+static bool sivm_arrays_equal(siheap_array_t *la, siheap_array_t *ra, const sivm_equal_frame_t *up) {
+  siheap_array_t *mark_left = la;
+  siheap_array_t *mark_right = ra;
+  size_t window = 1;
+  size_t steps = 0;
+
+  for (;;) {
+    if (la == ra) {
+      return true;
+    }
+    if (la->count != ra->count) {
+      return false;
+    }
+    for (const sivm_equal_frame_t *f = up; f != NULL; f = f->up) {
+      if (f->left == la && f->right == ra) {
+        return true;
+      }
+    }
+    if (la->count == 0) {
+      return true;
+    }
+
+    sivm_equal_frame_t frame = {up, la, ra};
+    for (address_t i = 0; i + 1 < la->count; i++) {
+      if (!sivm_element_equal(siarray_get(la, i), siarray_get(ra, i), &frame)) {
+        return false;
+      }
+    }
+
+    sinanbox_t last_left = siarray_get(la, la->count - 1);
+    sinanbox_t last_right = siarray_get(ra, ra->count - 1);
+    if (NANBOX_ISPTR(last_left) && NANBOX_ISPTR(last_right)) {
+      siheap_header_t *hl = SIHEAP_NANBOXTOPTR(last_left);
+      siheap_header_t *hr = SIHEAP_NANBOXTOPTR(last_right);
+      if (hl->type == sitype_array && hr->type == sitype_array) {
+        la = (siheap_array_t *) hl;
+        ra = (siheap_array_t *) hr;
+        if (la == mark_left && ra == mark_right) {
+          return true;
+        }
+        if (++steps == window) {
+          mark_left = la;
+          mark_right = ra;
+          window *= 2;
+          steps = 0;
+        }
+        continue;
+      }
+    }
+    return sivm_element_equal(last_left, last_right, &frame);
+  }
+}
+
 bool sivm_equal(sinanbox_t l, sinanbox_t r) {
   l = nanbox_int_if_bool(l);
   r = nanbox_int_if_bool(r);
@@ -137,30 +221,7 @@ bool sivm_equal(sinanbox_t l, sinanbox_t r) {
     } else if (siheap_is_string(hv0) && siheap_is_string(hv1)) {
       return strcmp(sistrobj_tocharptr(hv0), sistrobj_tocharptr(hv1)) == 0;
     } else if (hv0->type == sitype_array && hv1->type == sitype_array) {
-      // Python lists compare structurally, element-wise (unlike Source
-      // pairs/arrays, which only ever compared by reference here before).
-      siheap_array_t *la = (siheap_array_t *) hv0;
-      siheap_array_t *ra = (siheap_array_t *) hv1;
-      if (la->count != ra->count) {
-        return false;
-      }
-      for (address_t i = 0; i < la->count; i++) {
-        sinanbox_t le = siarray_get(la, i);
-        sinanbox_t re = siarray_get(ra, i);
-        // Python's list/container equality checks each element's identity
-        // FIRST (PyObject_RichCompareBool's own optimization), bypassing the
-        // "NaN != NaN" rule a bare `==` between the same two NaN-bearing
-        // values would otherwise hit -- e.g. `x = float('nan'); [x] == [x]`
-        // is True in real Python even though `x == x` alone is False. A
-        // plain sivm_equal() call here (which applies that rule
-        // unconditionally, matching top-level `==`) would wrongly return
-        // False for a list holding a NaN/NaN-complex element compared
-        // against itself.
-        if (!NANBOX_IDENTICAL(le, re) && !sivm_equal(le, re)) {
-          return false;
-        }
-      }
-      return true;
+      return sivm_arrays_equal((siheap_array_t *) hv0, (siheap_array_t *) hv1, NULL);
     } else {
       // functions (and any other non-array, non-string heap object):
       // identical only if they are the SAME object.
