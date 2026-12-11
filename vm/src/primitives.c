@@ -1237,7 +1237,6 @@ static sinanbox_t make_string_value(siheap_string_t *str) {
   return SIHEAP_PTRTONANBOX(pair);
 }
 
-/** The number of bytes that repr() writes for the character `c` of a string quoted with `quote`. */
 static size_t repr_char_size(char c, char quote) {
   if (c == quote || c == '\\' || c == '\n' || c == '\r' || c == '\t') {
     return 2;
@@ -1245,7 +1244,7 @@ static size_t repr_char_size(char c, char quote) {
   return ((unsigned char) c < 0x20 || c == 0x7f) ? 4 : 1;
 }
 
-/** Writes the repr() text of the character `c` at `to`, as many bytes as repr_char_size says. */
+// The caller sizes its buffer with repr_char_size, so both must change together.
 static char *repr_char_write(char *to, char c, char quote) {
   if (c == quote || c == '\\') {
     *to++ = '\\';
