@@ -30,6 +30,7 @@ add_run_test(fact_iterative_5000)
 add_run_test(sum_iterative_10000000)
 add_run_test(internal_function)
 add_run_test(force_marksweep)
+add_run_test(gc_held_values)
 add_run_test(inf_minus_inf)
 
 add_run_test(prim_is_function_stream)

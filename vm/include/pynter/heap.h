@@ -188,6 +188,9 @@ void siheap_mark_sweep(void);
 
 PYNTER_INLINE siheap_free_t *siheap_malloc_find(address_t size) {
   bool sweeped = false;
+#ifdef PYNTER_GC_STRESS
+  siheap_mark_sweep();
+#endif
   while (1) {
     siheap_free_t *cur = siheap_first_free;
     while (cur) {
