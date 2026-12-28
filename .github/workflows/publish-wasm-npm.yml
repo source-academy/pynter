@@ -30,7 +30,7 @@ jobs:
           node-version: 20
           registry-url: "https://registry.npmjs.org"
 
-      - uses: mymindstorm/setup-emsdk@v14
+      - uses: emscripten-core/setup-emsdk@v16
       - name: Install TypeScript (emcc --emit-tsd needs tsc)
         run: npm install --global typescript@5
 
