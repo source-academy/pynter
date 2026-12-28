@@ -539,7 +539,7 @@ static void main_loop(void) {
   return; \
 } } while (0)
 
-    // TODO: optimised _f variants
+    // TODO(#95): optimised _f variants
     case op_add_g:
     case op_add_f: {
       sinanbox_t v1 = sistack_pop();

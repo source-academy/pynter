@@ -2856,11 +2856,11 @@ sivmfnptr_t sivmfn_primitives[] = {
   sivmfn_prim_math_trunc,
   sivmfn_prim_member,
   sivmfn_prim_pair,
-  /* parse_int */ sivmfn_prim_unimpl, // TODO: doesn't make sense without the ability to take input (prompt)
+  /* parse_int */ sivmfn_prim_unimpl, // TODO(#94): doesn't make sense without the ability to take input (prompt)
   sivmfn_prim_remove,
   sivmfn_prim_remove_all,
   sivmfn_prim_reverse,
-  /* runtime */ sivmfn_prim_unimpl, // TODO: need to get time from host
+  /* runtime */ sivmfn_prim_unimpl, // TODO(#94): need to get time from host
   sivmfn_prim_set_head,
   sivmfn_prim_set_tail,
   sivmfn_prim_stream,

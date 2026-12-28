@@ -139,7 +139,7 @@ extern "C" float pynter_arduino_seconds_since_start() {
 
 static sinanbox_t attach_interrupt(uint8_t argc, sinanbox_t *argv) {
   (void) argc; (void) argv;
-  // TODO this needs special interpreter support
+  // TODO(#93): this needs special interpreter support
   return NANBOX_OFUNDEF();
 }
 
@@ -162,49 +162,49 @@ static sinanbox_t disable_interrupts(uint8_t argc, sinanbox_t *argv) {
 
 static sinanbox_t serial_begin(uint8_t argc, sinanbox_t *argv) {
   (void) argc; (void) argv;
-  // TODO
+  // TODO(#93): implement
   return NANBOX_OFUNDEF();
 }
 
 static sinanbox_t serial_end(uint8_t argc, sinanbox_t *argv) {
   (void) argc; (void) argv;
-  // TODO
+  // TODO(#93): implement
   return NANBOX_OFUNDEF();
 }
 
 static sinanbox_t serial_settimeout(uint8_t argc, sinanbox_t *argv) {
   (void) argc; (void) argv;
-  // TODO
+  // TODO(#93): implement
   return NANBOX_OFUNDEF();
 }
 
 static sinanbox_t serial_print(uint8_t argc, sinanbox_t *argv) {
   (void) argc; (void) argv;
-  // TODO
+  // TODO(#93): implement
   return NANBOX_OFUNDEF();
 }
 
 static sinanbox_t serial_println(uint8_t argc, sinanbox_t *argv) {
   (void) argc; (void) argv;
-  // TODO
+  // TODO(#93): implement
   return NANBOX_OFUNDEF();
 }
 
 static sinanbox_t serial_read(uint8_t argc, sinanbox_t *argv) {
   (void) argc; (void) argv;
-  // TODO
+  // TODO(#93): implement
   return NANBOX_OFUNDEF();
 }
 
 static sinanbox_t serial_write(uint8_t argc, sinanbox_t *argv) {
   (void) argc; (void) argv;
-  // TODO
+  // TODO(#93): implement
   return NANBOX_OFUNDEF();
 }
 
 static sinanbox_t serial_flush(uint8_t argc, sinanbox_t *argv) {
   (void) argc; (void) argv;
-  // TODO
+  // TODO(#93): implement
   return NANBOX_OFUNDEF();
 }
 
