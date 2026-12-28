@@ -383,6 +383,7 @@ PYNTER_INLINEIFC siheap_array_t *siarray_new(address_t alloc_size) {
   siheap_array_t *array = (siheap_array_t *) siheap_malloc(sizeof(siheap_array_t), sitype_array);
   array->count = 0;
   array->alloc_size = alloc_size;
+  array->data = NULL; // the next allocation can collect, which follows this
   array->data = (siheap_array_data_t *) siheap_malloc(data_size, sitype_array_data);
 
   for (address_t i = 0; i < alloc_size; ++i) {
@@ -452,6 +453,9 @@ PYNTER_INLINEIFC siheap_intcont_t *siintcont_new(sivmfnptr_t fn, address_t argc)
   siheap_intcont_t *ic = (siheap_intcont_t *) siheap_malloc(sizeof(siheap_intcont_t) + argc*sizeof(sinanbox_t), sitype_intcont);
   ic->argc = argc;
   ic->fn = fn;
+  for (address_t i = 0; i < argc; ++i) {
+    ic->argv[i] = NANBOX_OFEMPTY();
+  }
   return ic;
 }
 
