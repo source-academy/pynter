@@ -233,14 +233,14 @@ bool sivm_equal(sinanbox_t l, sinanbox_t r) {
   }
 }
 
-// Python list subscript (read via LDAG, write via STAG) semantics — see
-// py-slang issue #299: index must be a genuine int (bool and float are both
+// Python list subscript (read via LDAG, write via STAG) semantics: index must be a genuine int (bool
+// and float are both
 // TypeErrors, even though a bool is numerically an int and a whole-valued
 // float looks integral — matches docs/specs/python_typing_middle_34.tex and
 // the TS reference's ListIndexTypeError), valid range is -len..len-1 with
 // real negative wraparound (`i % len`, not auto-clamped), and out-of-range
 // is always an IndexError — never silently returns undefined (read) or
-// auto-grows the array (write, issue #294's original bug). This relies on
+// auto-grows the array (write). This relies on
 // `array->count` already being the list's true Python length at every call
 // site: op_new_a now pre-sizes a list literal's array to its final element
 // count up front (see that case below), so by the time any LDAG/STAG runs —
@@ -662,8 +662,8 @@ static void main_loop(void) {
       sinanbox_t v1 = sistack_pop();
       sinanbox_t v0 = sistack_pop();
 
-      // Python list repetition (list * int / int * list) — see py-slang
-      // issue #299. Checked before ARITHMETIC_TYPECHECK() since an array
+      // Python list repetition (list * int / int * list).
+      // Checked before ARITHMETIC_TYPECHECK() since an array
       // operand isn't NANBOX_ISNUMERIC and would otherwise incorrectly fault
       // as a type error before this special case gets a chance to run.
       bool v0_is_array = NANBOX_ISPTR(v0) && ((siheap_array_t *) SIHEAP_NANBOXTOPTR(v0))->header.type == sitype_array;
@@ -924,8 +924,7 @@ static void main_loop(void) {
     // case-0 branch, not op_div_g's "always float" true division. Raises
     // Python's actual ZeroDivisionError (pynter_fault_divide_by_zero) on a
     // zero divisor, in every int/float combination, matching op_div_g/
-    // op_mod_g just above (pynter#31 — op_div_g's own check was missing
-    // this until then, silently producing IEEE `inf`/`nan` instead).
+    // op_mod_g just above.
     case op_floordiv_g:
     case op_floordiv_f: {
       sinanbox_t v1 = sistack_pop();
@@ -1401,8 +1400,7 @@ static void main_loop(void) {
       // allows boolean expressions" there (see e.g. docs/md/README_1.md's
       // "Conditional statements and conditional expressions" section), the
       // same rule the in-browser PVML interpreter's branchIfTrue/
-      // branchIfFalse already enforce. Confirmed still in force here; see
-      // py-slang issue #438.
+      // branchIfFalse already enforce.
       DECLOPSTRUCT(op_offset);
       sinanbox_t v = sistack_pop();
       if (!NANBOX_ISBOOL(v)) {
