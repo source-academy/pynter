@@ -2698,7 +2698,7 @@ static sinanbox_t sivmfn_prim_error(uint8_t argc, sinanbox_t *argv) {
 }
 
 /**
- * Python's time.time() -- pynter#28. Deliberately *not* real wall-clock
+ * Python's time.time(). Deliberately *not* real wall-clock
  * epoch time, even on devices that have one (native, EV3): sinanbox_t's
  * float is 32 bits, and an epoch timestamp (~1.8e9 today) only has ~128s of
  * resolution at that magnitude in float32 -- useless for the elapsed-time
@@ -2905,8 +2905,7 @@ sivmfnptr_t sivmfn_primitives[] = {
   // browser/CSE-only ones into a NULL function pointer call instead of a
   // controlled sifault().
   // 97-99: real/imag/complex, now implemented natively (see
-  // sivmfn_prim_real/imag/complex above) — previously sivmfn_prim_unimpl
-  // stubs, back when this VM had no complex-number representation at all.
+  // sivmfn_prim_real/imag/complex above).
   // 100: _concat_arrays (compiler-internal only, no name in
   // PRIMITIVE_FUNCTIONS — see PVMLCompiler's compileSpreadCall) stays unimpl.
   // 101-103: parse/tokenize/apply_in_underlying_python — genuinely no native
@@ -2915,8 +2914,7 @@ sivmfnptr_t sivmfn_primitives[] = {
   sivmfn_prim_real, sivmfn_prim_imag, sivmfn_prim_complex, sivmfn_prim_unimpl, // 97-100
   sivmfn_prim_unimpl, sivmfn_prim_unimpl, sivmfn_prim_unimpl, // 101-103
   // 104-125: the math_* functions below, now implemented natively (see
-  // MATH_FN_DOMAIN/gcd/lcm/comb/factorial/isqrt/perm above) — previously
-  // sivmfn_prim_unimpl stubs.
+  // MATH_FN_DOMAIN/gcd/lcm/comb/factorial/isqrt/perm above).
   sivmfn_prim_math_degrees, sivmfn_prim_math_erf, sivmfn_prim_math_erfc, sivmfn_prim_math_comb, // 104-107
   sivmfn_prim_math_factorial, sivmfn_prim_math_gcd, sivmfn_prim_math_isqrt, sivmfn_prim_math_lcm, // 108-111
   sivmfn_prim_math_perm, sivmfn_prim_math_fabs, sivmfn_prim_math_fma, sivmfn_prim_math_fmod, // 112-115
@@ -2924,11 +2922,10 @@ sivmfnptr_t sivmfn_primitives[] = {
   sivmfn_prim_math_isnan, sivmfn_prim_math_ldexp, sivmfn_prim_math_exp2, sivmfn_prim_math_gamma, // 120-123
   sivmfn_prim_math_lgamma, sivmfn_prim_math_radians, // 124-125
   // 126: time_time, now implemented natively across every device (see
-  // sivmfn_prim_time_time above) — previously a sivmfn_prim_unimpl stub
-  // (pynter#28).
+  // sivmfn_prim_time_time above).
   // 127: print_llist, now implemented natively (see sivmfn_prim_print_llist
-  // above) — previously a sivmfn_prim_unimpl stub (see pynter#5).
-  // 128-129: math_nextafter/math_ulp (pynter#62), as in py-slang's stdlib.
+  // above).
+  // 128-129: math_nextafter/math_ulp, as in py-slang's stdlib.
   // 130: input — genuinely unimplemented (it needs async stdin wiring this VM doesn't have).
   sivmfn_prim_time_time, sivmfn_prim_print_llist, sivmfn_prim_math_nextafter, sivmfn_prim_math_ulp, // 126-129
   sivmfn_prim_unimpl, // 130
