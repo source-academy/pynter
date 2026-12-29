@@ -157,9 +157,9 @@ See [the command line of py-slang](https://github.com/source-academy/py-slang/bl
 for the full flag reference. Only Python §3 (`-v 3`) is supported, matching this project's own
 target.
 
-The [SVML compiler CLI utility in js-slang](https://github.com/source-academy/js-slang/blob/master/src/vm/svmc.ts)
-(also bundled here as [`tools/compiler/pvmc.js`](../tools/compiler/pvmc.js), used by the example below)
-still works for simple Source (not Python) programs that don't build an array or list literal, but
+[`tools/compiler`](../tools/compiler) runs the SVML compiler of an old
+[js-slang](https://github.com/source-academy/js-slang) release (current releases do not include it).
+It still works for simple Source (not Python) programs that don't build an array or list literal, but
 **do not rely on it more generally** — since PVML's `NEWA` diverged from SVML's own encoding (see
 above), any program compiled by it that constructs an array/list literal will desync Pynter's
 bytecode decoding instead of running correctly, with no clean error to signal what went wrong.
@@ -195,7 +195,7 @@ builds, packages, and publishes automatically from there, authenticating to npm 
 to this package — required since the publish step runs unattended in CI with no human present to
 supply a one-time code).
 
-For convenience, we have included a NPM package that exposes the CLI utility. Note this compiles
+The NPM package in `tools/compiler` exposes the SVML compiler. Note that it compiles
 plain Source (`.js`), not Python — see ["Compiling your own programs"](#compiling-your-own-programs)
 above for why it's no longer reliable for anything beyond simple programs with no array/list literal.
 
@@ -208,7 +208,7 @@ cd tools/compiler
 yarn install
 echo 'display("Hello world");' > myprogram.js
 node pvmc.js myprogram.js
-../../build/runner/runner myprogram.pvm
+../../build/runner/runner myprogram.svm
 # (or wherever the test runner binary is)
 ```
 
