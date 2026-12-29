@@ -178,7 +178,91 @@ static inline void siheap_sweep(void) {
 #endif
 }
 
+static inline void siheap_adjust(void *child, int delta) {
+  if (child) {
+    ((siheap_header_t *) child)->refcount += delta;
+  }
+}
+
+static inline void siheap_adjustbox(sinanbox_t v, int delta) {
+  if (NANBOX_ISPTR(v)) {
+    siheap_adjust(SIHEAP_NANBOXTOPTR(v), delta);
+  }
+}
+
+// Adds `delta` to the reference count of everything that siheap_mark follows from `obj`.
+static void siheap_adjust_children(siheap_header_t *obj, int delta) {
+  switch (obj->type) {
+  case sitype_function:
+    siheap_adjust(((siheap_function_t *) obj)->env, delta);
+    break;
+  case sitype_frame:
+    siheap_adjust(((siheap_frame_t *) obj)->saved_env, delta);
+    break;
+  case sitype_env: {
+    siheap_env_t *env = (siheap_env_t *) obj;
+    for (size_t i = 0; i < env->entry_count; i++) {
+      siheap_adjustbox(env->entry[i], delta);
+    }
+    siheap_adjust(env->parent, delta);
+    break;
+  }
+  case sitype_array: {
+    siheap_array_t *a = (siheap_array_t *) obj;
+    for (address_t i = 0; i < a->count; ++i) {
+      siheap_adjustbox(a->data->data[i], delta);
+    }
+    siheap_adjust(a->data, delta);
+    break;
+  }
+  case sitype_intcont: {
+    siheap_intcont_t *a = (siheap_intcont_t *) obj;
+    for (address_t i = 0; i < a->argc; ++i) {
+      siheap_adjustbox(a->argv[i], delta);
+    }
+    break;
+  }
+  case sitype_strpair: {
+    siheap_strpair_t *a = (siheap_strpair_t *) obj;
+    siheap_adjust(a->left, delta);
+    siheap_adjust(a->right, delta);
+    break;
+  }
+  case sitype_array_data:
+  case sitype_strconst:
+  case sitype_string:
+  case sitype_iterator:
+  case sitype_complex:
+  case sitype_free:
+  case sitype_empty:
+  default:
+    break;
+  }
+}
+
+/**
+ * Marks what is referred to from outside the heap: the operands and the partly built values that C
+ * code holds are on no stack and in no environment, but it counts its references to them. So an object
+ * with more references than the heap accounts for is a root. A cycle that nothing else refers to has
+ * none left over, and is collected.
+ */
+static void siheap_mark_held(void) {
+  for (siheap_header_t *obj = (siheap_header_t *) siheap; SIHEAP_INRANGE(obj); obj = siheap_next(obj)) {
+    siheap_adjust_children(obj, -1);
+  }
+  // Marking does not look at the counts, so it can go on while they are lowered.
+  for (siheap_header_t *obj = (siheap_header_t *) siheap; SIHEAP_INRANGE(obj); obj = siheap_next(obj)) {
+    if (obj->type != sitype_free && obj->refcount) {
+      siheap_mark(obj);
+    }
+  }
+  for (siheap_header_t *obj = (siheap_header_t *) siheap; SIHEAP_INRANGE(obj); obj = siheap_next(obj)) {
+    siheap_adjust_children(obj, 1);
+  }
+}
+
 void siheap_mark_sweep(void) {
+   siheap_mark_held();
    sinanbox_t *curr = sistack_top - 1;
    while (curr >= sistack) {
       siheap_markbox(*(curr--));
