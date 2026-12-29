@@ -1,8 +1,15 @@
-This directory contains a script that simply executes the
-[SVML compiler CLI utility in js-slang](https://github.com/source-academy/js-slang/blob/master/src/vm/svmc.ts).
+# pvmc
 
-This still compiles Source to SVML, not SICPy to PVML: PVML is currently identical to SVML (see
-the top-level README), so this is also how you produce `.pvm` test fixtures for now. Once
-py-slang's own PVML compiler diverges from SVML, this should point at py-slang's compiler instead
-— see the [py-slang wiki](https://github.com/source-academy/py-slang/wiki) (forked from the SVML
-wiki docs) for where that format is documented.
+Runs the SVML compiler of an old [js-slang](https://github.com/source-academy/js-slang) release
+(current releases do not include it, so keep the dependency below 1.0). It compiles plain Source
+(`.js`) and writes a `.svm` file, which the Pynter runner accepts:
+
+```
+yarn install
+node pvmc.js myprogram.js
+```
+
+PVML, Pynter's bytecode format, has diverged from SVML: a program that builds an array or list
+literal does not run correctly. For Python (SICPy) programs, use the compiler of
+[py-slang](https://github.com/source-academy/py-slang). See
+[Compiling your own programs](../../docs/development.md#compiling-your-own-programs).

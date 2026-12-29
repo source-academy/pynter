@@ -79,7 +79,7 @@ add_run_test(stack_overflow)
 # `prim_member`, `prim_remove`(_all), `prim_reverse`, `prim_stream`* family,
 # `prim_is_stream`, `more_tail_calls`) all use raw array-literal syntax
 # (`[a, b]`) in their `.js` source, which their pre-compiled `.pvm` binaries
-# (built by the bundled, unmaintainable minified `tools/compiler/pvmc.js`)
+# (built by the SVML compiler that `tools/compiler` runs)
 # encode via `NEWA` with no operand -- Pynter's own `NEWA` now always expects
 # a pre-sizing operand (see `op_new_a` in vm.c and py-slang's
 # `pvml-compiler.ts`), so these stale binaries desync on decode. The
