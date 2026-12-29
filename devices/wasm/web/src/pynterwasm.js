@@ -1,10 +1,22 @@
-import pynterwasm from "../../build/pynterwasm.js";
-import pynterwasmModule from "../../build/pynterwasm.wasm";
+import scriptUrl from "../../build/pynterwasm.js?url";
+import pynterwasmModule from "../../build/pynterwasm.wasm?url";
+
+// The Emscripten output is also published to npm, so it is not built as an ES
+// module for the demo's sake: it is loaded as a script that defines a global.
+const loadScript = () =>
+  new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = scriptUrl;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error(`could not load ${scriptUrl}`));
+    document.head.appendChild(script);
+  });
 
 // Adapted from https://gist.github.com/surma/b2705b6cca29357ebea1c9e6e15684cc
 
 const future = async (props) => {
-  const module = await pynterwasm({
+  await loadScript();
+  const module = await window.pynterwasm({
     locateFile(path) {
       if (path.endsWith(".wasm")) {
         return pynterwasmModule;

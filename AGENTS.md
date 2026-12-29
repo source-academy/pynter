@@ -7,7 +7,7 @@ Pynter is a C11 library built with CMake; the structure follows `sinter` (the So
 * Build and test: `mkdir build && cd build && cmake .. && make -j4 && make test` (CTest runs the `.pvm` programs in `test_programs` on the runner and compares the output; 34 tests pass). CI also builds other configurations (see the matrix in `.github/workflows/ci.yml`), including `PYNTER_NANBOX32`, the compact 32-bit layout.
 * A test is a PVML program with its expected output: `test_programs/<name>.pvm` and `<name>.out`, registered in `vm/test/CMakeLists.txt`. A program whose output depends on the NaN-box layout also has `<name>.out32` for `PYNTER_NANBOX32`; update both when a result changes.
 * The `.pvm` files are bytecode that the PVML compiler of `py-slang` produces from the `.js` or Python source next to them; `tools/compiler/pvmc.js` is a bundled copy of that compiler. Do not edit a `.pvm` by hand.
-* The WebAssembly demo and the npm package are built by `publish-wasm-npm.yml` and `web.yml` (they need Emscripten); the Arduino library by `make_arduino_lib.sh`.
+* The WebAssembly demo and the npm package are built by `publish-wasm-npm.yml` and `web.yml` (they need Emscripten); the Arduino library by `make_arduino_lib.sh`. The demo is in `devices/wasm/web` (Vite, Node from `.node-version`): build the WASM module first (`devices/wasm/README.md`), then `yarn lint`, `yarn build`, `yarn dev`.
 * Implementation notes: `vm/docs/impl.md`.
 
 ## Comments
