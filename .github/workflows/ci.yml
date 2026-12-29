@@ -78,7 +78,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version-file: .node-version
           cache: yarn
           cache-dependency-path: ./devices/wasm/web/yarn.lock
       - name: Setup Emscripten
