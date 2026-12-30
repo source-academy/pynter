@@ -157,6 +157,8 @@ pynter_fault_t pynter_session_run(const unsigned char *const code, const size_t 
     *result = (pynter_value_t) { 0 };
     sistack_init();
     sistate.env = NULL;
+    // The last result's reference is dropped too, and its object may be freed.
+    session_result = NANBOX_OFEMPTY();
     if (session_env) {
       siheap_recover(session_env);
     }
