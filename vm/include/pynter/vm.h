@@ -84,6 +84,11 @@ PYNTER_INLINEIFC __attribute__((warn_unused_result)) sinanbox_t siexec_nanbox(si
 }
 #endif
 
+/**
+ * Runs a function without arguments in an existing environment, in place of a new one.
+ */
+sinanbox_t __attribute__((warn_unused_result)) siexec_in_env(const pvm_function_t *fn, siheap_env_t *env);
+
 bool sivm_equal(sinanbox_t l, sinanbox_t r);
 
 void sistop(void);

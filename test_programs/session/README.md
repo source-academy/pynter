@@ -1,0 +1,1 @@
+Each .pvm is one chunk of a session, compiled by py-slang's PyPvmlPynterEvaluator in the order that vm/test/run_session_test.sh runs them, so that each is assembled for its place in the buffer; 4b.pvm is 4.py run a second time.

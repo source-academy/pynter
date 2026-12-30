@@ -186,6 +186,13 @@ PYNTER_INLINEIFC void siheap_init(void) {
 
 void siheap_mark_sweep(void);
 
+/**
+ * Frees everything that cannot be reached from `root`, and sets the reference counts from what can,
+ * plus one for the caller's reference to `root`. For use when nothing is running: after a fault, the
+ * counts include references that the interrupted program will never give up.
+ */
+void siheap_recover(void *root);
+
 PYNTER_INLINE siheap_free_t *siheap_malloc_find(address_t size) {
   bool sweeped = false;
 #ifdef PYNTER_GC_STRESS

@@ -112,16 +112,14 @@ _Static_assert(sizeof(pynter_value_t) == 16 && offsetof(pynter_value_t, integer_
   "unexpected layout of pynter_value_t");
 #endif
 
-EMSCRIPTEN_KEEPALIVE
-pynter_value_t *siwasm_run(unsigned char *code, size_t code_size) {
+static void set_printers(void) {
   pynter_printer_float = print_float;
   pynter_printer_integer = print_integer;
   pynter_printer_string = print_string;
   pynter_printer_flush = print_flush;
+}
 
-  memset(&wasm_result, 0, sizeof(wasm_result));
-  pynter_fault_t fault = pynter_run(code, code_size, &wasm_result);
-
+static pynter_value_t *report(pynter_fault_t fault) {
   if (fault) {
     printf("Program exited unsuccessfully: %s\n",
       fault >= (sizeof(fault_names)/sizeof(fault_names[0])) ? "(unknown fault)" : fault_names[fault]);
@@ -167,4 +165,19 @@ pynter_value_t *siwasm_run(unsigned char *code, size_t code_size) {
   printf("\n");
 
   return &wasm_result;
+}
+
+EMSCRIPTEN_KEEPALIVE
+pynter_value_t *siwasm_run(unsigned char *code, size_t code_size) {
+  set_printers();
+  memset(&wasm_result, 0, sizeof(wasm_result));
+  return report(pynter_run(code, code_size, &wasm_result));
+}
+
+// See pynter_session_run in pynter.h for the arguments.
+EMSCRIPTEN_KEEPALIVE
+pynter_value_t *siwasm_session_run(unsigned char *code, size_t offset, size_t end) {
+  set_printers();
+  memset(&wasm_result, 0, sizeof(wasm_result));
+  return report(pynter_session_run(code, offset, end, &wasm_result));
 }

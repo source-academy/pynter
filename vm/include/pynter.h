@@ -77,6 +77,24 @@ typedef struct {
 pynter_fault_t pynter_run(const unsigned char *code, const size_t code_size, pynter_value_t *result);
 
 /**
+ * Runs the next program of a session: its globals are those that earlier programs of the session
+ * left. The first call after pynter_setup_heap, pynter_session_end or pynter_run starts a session.
+ *
+ * All the programs of a session lie in one buffer, which must not move or change before the session
+ * ends, because values on the heap point into it. The program to run starts `offset` bytes into the
+ * buffer (a multiple of 4) and ends at `end`, and its addresses count from the start of the buffer.
+ * A global has the same index in every program of the session.
+ *
+ * A fault leaves the globals as they were at that moment, and the session can be continued.
+ */
+pynter_fault_t pynter_session_run(const unsigned char *code, size_t offset, size_t end, pynter_value_t *result);
+
+/**
+ * Ends the session, so that the next pynter_session_run starts one.
+ */
+void pynter_session_end(void);
+
+/**
  * Set up the heap.
  *
  * This function is a no-op if PYNTER_STATIC_HEAP is defined.

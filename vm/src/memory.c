@@ -271,6 +271,38 @@ void siheap_mark_sweep(void) {
    siheap_sweep();
 }
 
+void siheap_recover(void *root) {
+  siheap_header_t *const root_obj = (siheap_header_t *) root;
+  for (siheap_header_t *obj = (siheap_header_t *) siheap; SIHEAP_INRANGE(obj); obj = siheap_next(obj)) {
+    obj->flag_marked = false;
+  }
+  siheap_mark(root_obj);
+  for (siheap_header_t *obj = (siheap_header_t *) siheap; SIHEAP_INRANGE(obj); obj = siheap_next(obj)) {
+    obj->refcount = 0;
+#ifdef PYNTER_DEBUG_MEMORY_CHECK
+    obj->internal_refcount = 0;
+#endif
+  }
+  for (siheap_header_t *obj = (siheap_header_t *) siheap; SIHEAP_INRANGE(obj); obj = siheap_next(obj)) {
+    if (obj->flag_marked) {
+      siheap_adjust_children(obj, 1);
+    }
+  }
+  root_obj->refcount += 1;
+  siheap_intref(root_obj);
+
+  // No destructors: the counts above already leave out what the garbage refers to.
+  siheap_header_t *curr = (siheap_header_t *) siheap;
+  while (SIHEAP_INRANGE(curr)) {
+    if (curr->flag_marked) {
+      curr->flag_marked = curr->flag_destroying = curr->flag_displayed = false;
+    } else if (curr->type != sitype_free) {
+      curr = siheap_mfree_inner(curr);
+    }
+    curr = siheap_next(curr);
+  }
+}
+
 void sistack_init(void) {
   sistack_bottom = sistack;
   sistack_limit = sistack;
