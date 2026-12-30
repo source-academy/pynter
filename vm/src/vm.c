@@ -34,18 +34,6 @@ static inline void unimpl_instr() {
 }
 #endif
 
-/**
- * Coerces a boolean nanbox to the int (0 or 1) it represents for `==`/`!=`/
- * ordering purposes (Python's bool is an int subtype: `True == 1` is true).
- * Every other type passes through unchanged.
- *
- * Deliberately NOT used by `is`/`is not` (op_eq_p/op_neq_p below): identity
- * must keep bool and int distinct types (`1 is True` is false), unlike `==`.
- */
-static inline sinanbox_t nanbox_int_if_bool(sinanbox_t v) {
-  return NANBOX_ISBOOL(v) ? NANBOX_OFINT(NANBOX_BOOL(v)) : v;
-}
-
 // Nanbox-level convenience over siheap_is_complex (heap_obj.h) — shared with
 // primitives.c, which checks the same predicate for is_complex()/real()/
 // imag()/abs().

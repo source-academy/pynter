@@ -55,6 +55,7 @@ add_run_test(prim_accumulate)
 add_run_test(prim_enum_list)
 add_run_test(prim_enum_stream)
 add_run_test(prim_integers_from)
+add_run_test(prim_max_min_bool)
 
 add_run_test(value_prim)
 add_run_test(more_arithmetic)

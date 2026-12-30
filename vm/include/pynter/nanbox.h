@@ -328,6 +328,15 @@ PYNTER_INLINE sinanbox_t nanbox_wrap_uint(uint64_t v) {
   return NANBOX_OFFLOAT_NOTNAN((sifloat_t) v);
 }
 
+/**
+ * A boolean as the int (0 or 1) it stands for in `==`, `!=`, ordering and
+ * max()/min(); every other value unchanged. Not for `is`/`is not`, which keep
+ * bool and int apart.
+ */
+PYNTER_INLINE sinanbox_t nanbox_int_if_bool(sinanbox_t v) {
+  return NANBOX_ISBOOL(v) ? NANBOX_OFINT(NANBOX_BOOL(v)) : v;
+}
+
 #define NANBOX_WRAP_INT(v) (nanbox_wrap_int(v))
 #define NANBOX_WRAP_UINT(v) (nanbox_wrap_uint(v))
 
