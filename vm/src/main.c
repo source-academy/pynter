@@ -116,6 +116,7 @@ pynter_fault_t pynter_run(const unsigned char *const code, const size_t code_siz
   }
 
   // Reset the heap and stack
+  pynter_session_end();
   siheap_init();
   sistack_init();
 
@@ -129,7 +130,69 @@ pynter_fault_t pynter_run(const unsigned char *const code, const size_t code_siz
   return pynter_fault_none;
 }
 
+// The most that a function's environment can index.
+#define SESSION_GLOBALS UINT8_MAX
+
+static siheap_env_t *session_env = NULL;
+// Held until the next run, as the caller may still be reading it.
+static sinanbox_t session_result;
+
+pynter_fault_t pynter_session_run(const unsigned char *const code, const size_t offset, const size_t end,
+  pynter_value_t *result) {
+#ifndef PYNTER_STATIC_HEAP
+  if (!siheap) {
+    SIDEBUG("Heap not yet initialised!\n");
+    return pynter_fault_uninitialised_heap;
+  }
+#endif
+
+  sistate.fault_reason = pynter_fault_none;
+  sistate.program = code;
+  sistate.program_end = code + end;
+  sistate.running = true;
+  sistate.pc = NULL;
+  sistate.env = NULL;
+
+  if (PYNTER_FAULTED()) {
+    *result = (pynter_value_t) { 0 };
+    sistack_init();
+    sistate.env = NULL;
+    // The last result's reference is dropped too, and its object may be freed.
+    session_result = NANBOX_OFEMPTY();
+    if (session_env) {
+      siheap_recover(session_env);
+    }
+    return sistate.fault_reason;
+  }
+
+  sistack_init();
+  if (!session_env) {
+    siheap_init();
+    session_env = sienv_new(NULL, SESSION_GLOBALS);
+    siheap_intref(session_env);
+    session_result = NANBOX_OFEMPTY();
+  }
+  siheap_intderefbox(session_result);
+  siheap_derefbox(session_result);
+  session_result = NANBOX_OFEMPTY();
+
+  const pvm_header_t *header = (const pvm_header_t *) (code + offset);
+  validate_header(header);
+
+  const pvm_function_t *entry_fn = (const pvm_function_t *) SISTATE_ADDRTOPC(header->entry);
+  session_result = siexec_in_env(entry_fn, session_env);
+  siheap_intrefbox(session_result);
+  set_result(session_result, result);
+
+  return pynter_fault_none;
+}
+
+void pynter_session_end(void) {
+  session_env = NULL;
+}
+
 void pynter_setup_heap(void *heap, size_t size) {
+  pynter_session_end();
 #ifdef PYNTER_STATIC_HEAP
 (void) heap; (void) size;
 return;

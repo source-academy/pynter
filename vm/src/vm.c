@@ -1708,17 +1708,13 @@ static void main_loop(void) {
  * This is used by the main entrypoint in main.c, as well as by primitive
  * functions that need to execute functions given to it (e.g. map).
  */
-sinanbox_t siexec(const pvm_function_t *fn, siheap_env_t *parent_env, uint8_t argc, sinanbox_t *argv) {
-  siheap_env_t *old_env = sistate.env;
+// Takes over one reference to env, which the function's return gives up.
+static sinanbox_t siexec_frame(const pvm_function_t *fn, siheap_env_t *env, siheap_env_t *old_env,
+  uint8_t argc, sinanbox_t *argv) {
   const opcode_t *old_pc = sistate.pc;
 
-  if (fn->env_size < argc) {
-    sifault(pynter_fault_invalid_load);
-    return NANBOX_OFEMPTY();
-  }
-
   sistack_limit++; // create one entry for the return value
-  sistate.env = sienv_new(parent_env, fn->env_size);
+  sistate.env = env;
   sistack_new(fn->stack_size, NULL, old_env);
   if (argc) {
     memcpy(sistate.env->entry, argv, argc*sizeof(sinanbox_t));
@@ -1733,6 +1729,22 @@ sinanbox_t siexec(const pvm_function_t *fn, siheap_env_t *parent_env, uint8_t ar
   sistack_limit--;
 
   return ret;
+}
+
+sinanbox_t siexec(const pvm_function_t *fn, siheap_env_t *parent_env, uint8_t argc, sinanbox_t *argv) {
+  siheap_env_t *old_env = sistate.env;
+
+  if (fn->env_size < argc) {
+    sifault(pynter_fault_invalid_load);
+    return NANBOX_OFEMPTY();
+  }
+
+  return siexec_frame(fn, sienv_new(parent_env, fn->env_size), old_env, argc, argv);
+}
+
+sinanbox_t siexec_in_env(const pvm_function_t *fn, siheap_env_t *env) {
+  siheap_ref(env);
+  return siexec_frame(fn, env, sistate.env, 0, NULL);
 }
 
 void sistop(void) {

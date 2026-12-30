@@ -67,3 +67,12 @@ add_run_test(stack_overflow)
 add_run_test(prim_display)
 add_run_test(prim_error)
 add_run_test(hello_world)
+
+add_executable(session_test session_test.c)
+target_link_libraries(session_test pynter)
+set(session "${CMAKE_CURRENT_SOURCE_DIR}/../../test_programs/session")
+add_test(NAME run_session COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/run_session_test.sh" "$<TARGET_FILE:session_test>" "${session}")
+
+add_executable(session_result_test session_result_test.c)
+target_link_libraries(session_result_test pynter)
+add_test(NAME run_session_result COMMAND session_result_test)
