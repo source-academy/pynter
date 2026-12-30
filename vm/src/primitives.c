@@ -1090,11 +1090,13 @@ static sinanbox_t sivmfn_prim_math_max(uint8_t argc, sinanbox_t *argv) {
     return NANBOX_OFFLOAT(-INFINITY);
   }
 
+  // The result is the argument itself, so a bool is only converted to compare it.
   sinanbox_t max = argv[0];
   if (NANBOX_IDENTICAL(max, NANBOX_CANONICAL_NAN)) {
     return max;
   }
-  if (!NANBOX_ISFLOAT(max) && !NANBOX_ISINT(max)) {
+  sinanbox_t maxv = nanbox_int_if_bool(max);
+  if (!NANBOX_ISFLOAT(maxv) && !NANBOX_ISINT(maxv)) {
     sifault(pynter_fault_type);
     return max;
   }
@@ -1103,17 +1105,16 @@ static sinanbox_t sivmfn_prim_math_max(uint8_t argc, sinanbox_t *argv) {
     if (NANBOX_IDENTICAL(contender, NANBOX_CANONICAL_NAN)) {
       return contender;
     }
-    if (NANBOX_ISINT(max) && NANBOX_ISINT(contender)) {
-      int32_t maxi = NANBOX_INT(max);
-      int32_t contenderi = NANBOX_INT(contender);
-      if (contenderi > maxi) {
+    sinanbox_t contenderv = nanbox_int_if_bool(contender);
+    if (NANBOX_ISINT(maxv) && NANBOX_ISINT(contenderv)) {
+      if (NANBOX_INT(contenderv) > NANBOX_INT(maxv)) {
         max = contender;
+        maxv = contenderv;
       }
-    } else if (NANBOX_ISFLOAT(contender) || NANBOX_ISINT(contender)) {
-      sifloat_t maxf = NANBOX_TOFLOAT(max);
-      sifloat_t contenderf = NANBOX_TOFLOAT(contender);
-      if (contenderf > maxf) {
+    } else if (NANBOX_ISFLOAT(contenderv) || NANBOX_ISINT(contenderv)) {
+      if (NANBOX_TOFLOAT(contenderv) > NANBOX_TOFLOAT(maxv)) {
         max = contender;
+        maxv = contenderv;
       }
     } else {
       sifault(pynter_fault_type);
@@ -1128,11 +1129,13 @@ static sinanbox_t sivmfn_prim_math_min(uint8_t argc, sinanbox_t *argv) {
     return NANBOX_OFFLOAT(INFINITY);
   }
 
+  // The result is the argument itself, so a bool is only converted to compare it.
   sinanbox_t min = argv[0];
   if (NANBOX_IDENTICAL(min, NANBOX_CANONICAL_NAN)) {
     return min;
   }
-  if (!NANBOX_ISFLOAT(min) && !NANBOX_ISINT(min)) {
+  sinanbox_t minv = nanbox_int_if_bool(min);
+  if (!NANBOX_ISFLOAT(minv) && !NANBOX_ISINT(minv)) {
     sifault(pynter_fault_type);
     return min;
   }
@@ -1141,17 +1144,16 @@ static sinanbox_t sivmfn_prim_math_min(uint8_t argc, sinanbox_t *argv) {
     if (NANBOX_IDENTICAL(contender, NANBOX_CANONICAL_NAN)) {
       return contender;
     }
-    if (NANBOX_ISINT(min) && NANBOX_ISINT(contender)) {
-      int32_t mini = NANBOX_INT(min);
-      int32_t contenderi = NANBOX_INT(contender);
-      if (contenderi < mini) {
+    sinanbox_t contenderv = nanbox_int_if_bool(contender);
+    if (NANBOX_ISINT(minv) && NANBOX_ISINT(contenderv)) {
+      if (NANBOX_INT(contenderv) < NANBOX_INT(minv)) {
         min = contender;
+        minv = contenderv;
       }
-    } else if (NANBOX_ISFLOAT(contender) || NANBOX_ISINT(contender)) {
-      sifloat_t minf = NANBOX_TOFLOAT(min);
-      sifloat_t contenderf = NANBOX_TOFLOAT(contender);
-      if (contenderf < minf) {
+    } else if (NANBOX_ISFLOAT(contenderv) || NANBOX_ISINT(contenderv)) {
+      if (NANBOX_TOFLOAT(contenderv) < NANBOX_TOFLOAT(minv)) {
         min = contender;
+        minv = contenderv;
       }
     } else {
       sifault(pynter_fault_type);
