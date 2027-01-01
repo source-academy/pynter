@@ -95,6 +95,14 @@ pynter_fault_t pynter_session_run(const unsigned char *code, size_t offset, size
 void pynter_session_end(void);
 
 /**
+ * Where the last run faulted: at index 0 the offset of the faulting instruction, and after it, innermost
+ * first, an offset inside the call instruction of each function that led there. Offsets are in bytes
+ * from the start of the program buffer. Each is listed once, so that recursion does not crowd out its
+ * callers. Returns -1 past the last one. A stopped run lists none.
+ */
+int32_t pynter_fault_offset(unsigned int index);
+
+/**
  * Set up the heap.
  *
  * This function is a no-op if PYNTER_STATIC_HEAP is defined.

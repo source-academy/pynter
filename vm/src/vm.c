@@ -1561,17 +1561,19 @@ static void main_loop(void) {
           // the caller's caller. return_env is a local, not sistate.env --
           // sistate.env must keep pointing at new_env throughout (see above).
           siheap_env_t *return_env;
+          // sistate.pc stays at the call until the callee is entered, so that a stack
+          // overflow is placed at the call and not at the instruction after it.
+          const opcode_t *return_address;
           if (is_tailcall) {
             siheap_deref(caller_env);
-            sistack_destroy(&sistate.pc, &return_env);
+            sistack_destroy(&return_address, &return_env);
           } else {
-            // otherwise we advance to the return address
-            sistate.pc += sizeof(*instr);
+            return_address = sistate.pc + sizeof(*instr);
             return_env = caller_env;
           }
 
           // create the stack frame for the callee, which stores the return address and environment
-          sistack_new(fn_code->stack_size, sistate.pc, return_env);
+          sistack_new(fn_code->stack_size, return_address, return_env);
 
           // enter the function
           sistate.pc = &fn_code->code;
@@ -1610,6 +1612,9 @@ static void main_loop(void) {
           sifault(pynter_fault_type);
           return;
         }
+      } else {
+        sifault(pynter_fault_type);
+        return;
       }
       break;
     }
