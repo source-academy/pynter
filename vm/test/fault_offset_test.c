@@ -58,6 +58,11 @@ int main(void) {
   assert(pynter_fault_offset(1) == 26);
   assert(pynter_fault_offset(2) == -1);
 
+  // None()
+  const unsigned char call_none[] = { op_lgc_n, op_call, 0, op_ret_g };
+  end = build(32 * 6, call_none, sizeof(call_none));
+  assert(pynter_session_run(code, 32 * 6, end, &result) == pynter_fault_type);
+
   // A run that does not fault leaves nothing.
   const unsigned char none[] = { op_lgc_n, op_ret_g };
   end = build(64, none, sizeof(none));

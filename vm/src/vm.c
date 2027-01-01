@@ -1612,6 +1612,9 @@ static void main_loop(void) {
           sifault(pynter_fault_type);
           return;
         }
+      } else {
+        sifault(pynter_fault_type);
+        return;
       }
       break;
     }
