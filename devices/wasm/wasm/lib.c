@@ -168,6 +168,11 @@ static pynter_value_t *report(pynter_fault_t fault) {
 }
 
 EMSCRIPTEN_KEEPALIVE
+int32_t siwasm_fault_offset(unsigned int index) {
+  return pynter_fault_offset(index);
+}
+
+EMSCRIPTEN_KEEPALIVE
 pynter_value_t *siwasm_run(unsigned char *code, size_t code_size) {
   set_printers();
   memset(&wasm_result, 0, sizeof(wasm_result));

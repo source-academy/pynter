@@ -76,3 +76,7 @@ add_test(NAME run_session COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/run_session_
 add_executable(session_result_test session_result_test.c)
 target_link_libraries(session_result_test pynter)
 add_test(NAME run_session_result COMMAND session_result_test)
+
+add_executable(fault_offset_test fault_offset_test.c)
+target_link_libraries(fault_offset_test pynter)
+add_test(NAME run_fault_offset COMMAND fault_offset_test)

@@ -95,6 +95,43 @@ static void set_result(sinanbox_t exec_result, pynter_value_t *result) {
   }
 }
 
+#define FAULT_OFFSETS 16
+
+static uint32_t fault_offsets[FAULT_OFFSETS];
+static unsigned int fault_offset_count = 0;
+
+static void add_fault_offset(const opcode_t *address) {
+  const uint32_t offset = address - sistate.program;
+  for (unsigned int i = 0; i < fault_offset_count; ++i) {
+    if (fault_offsets[i] == offset) {
+      return;
+    }
+  }
+  if (fault_offset_count < FAULT_OFFSETS) {
+    fault_offsets[fault_offset_count++] = offset;
+  }
+}
+
+// Reads the stack as the fault left it, so this must come before sistack_init.
+static void record_fault_offsets(void) {
+  if (sistate.pc) {
+    add_fault_offset(sistate.pc);
+  }
+  for (sinanbox_t *bottom = sistack_bottom; bottom > sistack;) {
+    const siheap_frame_t *frame = (const siheap_frame_t *) SIHEAP_NANBOXTOPTR(*(bottom - 1));
+    // NULL where a primitive, or the host, called into the program.
+    if (frame->return_address) {
+      // One byte back from the return address is inside the call.
+      add_fault_offset(frame->return_address - 1);
+    }
+    bottom = frame->saved_stack_bottom;
+  }
+}
+
+int32_t pynter_fault_offset(unsigned int index) {
+  return index < fault_offset_count ? (int32_t) fault_offsets[index] : -1;
+}
+
 pynter_fault_t pynter_run(const unsigned char *const code, const size_t code_size, pynter_value_t *result) {
 #ifndef PYNTER_STATIC_HEAP
   if (!siheap) {
@@ -104,6 +141,7 @@ pynter_fault_t pynter_run(const unsigned char *const code, const size_t code_siz
 #endif
 
   sistate.fault_reason = pynter_fault_none;
+  fault_offset_count = 0;
   sistate.program = code;
   sistate.program_end = code + code_size;
   sistate.running = true;
@@ -111,6 +149,7 @@ pynter_fault_t pynter_run(const unsigned char *const code, const size_t code_siz
   sistate.env = NULL;
 
   if (PYNTER_FAULTED()) {
+    record_fault_offsets();
     *result = (pynter_value_t) { 0 };
     return sistate.fault_reason;
   }
@@ -147,6 +186,7 @@ pynter_fault_t pynter_session_run(const unsigned char *const code, const size_t 
 #endif
 
   sistate.fault_reason = pynter_fault_none;
+  fault_offset_count = 0;
   sistate.program = code;
   sistate.program_end = code + end;
   sistate.running = true;
@@ -154,6 +194,7 @@ pynter_fault_t pynter_session_run(const unsigned char *const code, const size_t 
   sistate.env = NULL;
 
   if (PYNTER_FAULTED()) {
+    record_fault_offsets();
     *result = (pynter_value_t) { 0 };
     sistack_init();
     sistate.env = NULL;
