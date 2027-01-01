@@ -114,6 +114,10 @@ static void add_fault_offset(const opcode_t *address) {
 
 // Reads the stack as the fault left it, so this must come before sistack_init.
 static void record_fault_offsets(void) {
+  // pynter_stop forgets the program, which offsets count from.
+  if (!sistate.program) {
+    return;
+  }
   if (sistate.pc) {
     add_fault_offset(sistate.pc);
   }

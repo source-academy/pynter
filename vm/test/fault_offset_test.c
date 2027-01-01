@@ -13,7 +13,7 @@ static unsigned char heap[0x8000];
 #endif
 
 // A session's programs share this buffer.
-static unsigned char code[256];
+static unsigned char code[320];
 
 // Lays out at `at` a program whose entry calls the function with body `callee`, at `at` + 40. The
 // entry's call is at `at` + 25.
@@ -43,6 +43,16 @@ static size_t build(size_t at, const unsigned char *callee, size_t callee_size) 
   return (size_t) callee_at + 4 + callee_size;
 }
 
+static void stop(bool is_error) {
+  (void) is_error;
+  pynter_stop();
+}
+
+static void discard_string(const char *s, bool is_error) {
+  (void) s;
+  (void) is_error;
+}
+
 int main(void) {
 #ifndef PYNTER_STATIC_HEAP
   pynter_setup_heap(heap, sizeof(heap));
@@ -62,6 +72,14 @@ int main(void) {
   const unsigned char call_none[] = { op_lgc_n, op_call, 0, op_ret_g };
   end = build(32 * 6, call_none, sizeof(call_none));
   assert(pynter_session_run(code, 32 * 6, end, &result) == pynter_fault_type);
+
+  // Stopped while display(None), primitive 5, is printing.
+  const unsigned char display_none[] = { op_lgc_n, op_call_p, 5, 1, op_ret_g };
+  end = build(32 * 7, display_none, sizeof(display_none));
+  pynter_printer_string = discard_string;
+  pynter_printer_flush = stop;
+  assert(pynter_session_run(code, 32 * 7, end, &result) == pynter_fault_stopped);
+  assert(pynter_fault_offset(0) == -1);
 
   // A run that does not fault leaves nothing.
   const unsigned char none[] = { op_lgc_n, op_ret_g };
